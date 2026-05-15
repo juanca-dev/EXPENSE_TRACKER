@@ -1,0 +1,24 @@
+{
+  "en": {
+    "addTransaction": "Add Transaction",
+    "income": "Income",
+    "expense": "Expense",
+    "balance": "Balance",
+    "monthlySummary": "This Month",
+    "noTransactions": "No transactions this month",
+    "transactionAdded": "Transaction added successfully",
+    "transactionUpdated": "Transaction updated successfully",
+    "transactionRemoved": "Transaction removed"
+  },
+  "es": {
+    "addTransaction": "Agregar Transacción",
+    "income": "Ingreso",
+    "expense": "Gasto",
+    "balance": "Saldo",
+    "monthlySummary": "Este Mes",
+    "noTransactions": "No hay transacciones este mes",
+    "transactionAdded": "Transacción agregada correctamente",
+    "transactionUpdated": "Transacción actualizada correctamente",
+    "transactionRemoved": "Transacción eliminada"
+  }
+}

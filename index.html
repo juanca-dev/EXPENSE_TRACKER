@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#060d1a" />
+    <title>Control de Gastos Pro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="styles.css" />
+    <!-- PWA -->
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="apple-mobile-web-app-title" content="Gastos Pro" />
+  </head>
+  <body>
+    <!-- TOP BAR -->
+    <div class="top-bar">
+      <div class="language-switch">
+        <select id="langSelect" aria-label="Idioma">
+          <option value="en">🌐 EN</option>
+          <option value="es" selected>🌐 ES</option>
+        </select>
+      </div>
+      <button class="btn-secondary" onclick="openCategoryModal()">
+        + Nueva Categoría
+      </button>
+      <select id="themeToggle" aria-label="Tema">
+        <option value="light">☀️ Claro</option>
+        <option value="dark" selected>🌙 Oscuro</option>
+      </select>
+    </div>
+
+    <!-- MAIN CARD -->
+    <main class="container" role="main">
+      <h1 data-i18n="title">Control de Gastos</h1>
+
+      <div
+        id="statusMessage"
+        class="status"
+        role="status"
+        aria-live="polite"
+      ></div>
+
+      <!-- SUMMARY CARDS -->
+      <section class="summary" aria-label="Resumen financiero">
+        <div>
+          <h3 data-i18n="income">Ingresos</h3>
+          <p id="incomeTotal">S/ 0.00</p>
+        </div>
+        <div>
+          <h3 data-i18n="expense">Gastos</h3>
+          <p id="expenseTotal">S/ 0.00</p>
+        </div>
+        <div>
+          <h3 data-i18n="balance">Balance</h3>
+          <p id="balanceTotal">S/ 0.00</p>
+        </div>
+      </section>
+
+      <!-- CHART -->
+      <div class="chart-card" aria-label="Gráfico de ingresos y gastos">
+        <canvas id="expenseChart" height="150"></canvas>
+      </div>
+
+      <!-- TRANSACTION FORM -->
+      <form id="transactionForm" aria-label="Agregar transacción" novalidate>
+        <input
+          type="text"
+          id="descriptionInput"
+          placeholder="Descripción"
+          autocomplete="off"
+          required
+        />
+        <input
+          type="number"
+          id="amountInput"
+          placeholder="Monto (S/)"
+          step="0.01"
+          min="0"
+          required
+        />
+        <select id="categoryInput" required aria-label="Categoría">
+          <!-- Populated by JS -->
+        </select>
+        <input type="date" id="dateInput" required aria-label="Fecha" />
+
+        <div class="file-upload">
+          <label for="receiptInput" class="btn-camera">
+            📸 <span>Adjuntar Comprobante</span>
+          </label>
+          <input
+            type="file"
+            id="receiptInput"
+            accept="image/*"
+            capture="environment"
+            style="display: none"
+          />
+
+          <!-- NUEVO: botón de escaneo IA -->
+          <button
+            type="button"
+            id="scanBtn"
+            class="btn-scan"
+            style="display: none"
+          >
+            ✨ Autorellenar con IA
+          </button>
+
+          <div id="previewContainer" class="preview-mini"></div>
+          <div
+            id="scanStatus"
+            style="font-size: 0.78rem; color: var(--text-secondary)"
+          ></div>
+        </div>
+
+        <button type="submit" id="submitBtn" data-i18n="add">
+          Agregar Transacción
+        </button>
+      </form>
+
+      <!-- FILTERS -->
+      <div class="filters-container" role="search">
+        <div class="search-box">
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="🔍  Buscar transacciones..."
+            aria-label="Buscar transacciones"
+          />
+        </div>
+        <div class="filters">
+          <select id="typeFilter" aria-label="Filtrar por tipo">
+            <option value="all" data-i18n="allTypes">Todos</option>
+            <option value="income" data-i18n="income">Ingresos</option>
+            <option value="expense" data-i18n="expense">Gastos</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- TRANSACTION LIST -->
+      <ul
+        id="transactionList"
+        role="list"
+        aria-label="Lista de transacciones"
+      ></ul>
+
+      <!-- EXPORT ACTIONS -->
+      <div class="export-actions">
+        <button
+          onclick="exportToExcel()"
+          class="btn-export excel"
+          aria-label="Exportar a Excel"
+        >
+          📊 Exportar Excel
+        </button>
+        <button
+          onclick="exportToPDF()"
+          class="btn-export pdf"
+          aria-label="Exportar a PDF"
+        >
+          📄 Exportar PDF
+        </button>
+      </div>
+    </main>
+
+    <!-- CATEGORY MODAL -->
+    <div
+      id="categoryModal"
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="catModalTitle"
+    >
+      <div class="modal-content animate-pop">
+        <div class="modal-header">
+          <h3 id="catModalTitle">✨ Nueva Categoría</h3>
+          <span
+            class="close-btn"
+            onclick="closeCategoryModal()"
+            role="button"
+            aria-label="Cerrar"
+            >&times;</span
+          >
+        </div>
+        <div class="modal-body">
+          <div class="input-group">
+            <label for="newCatName">Nombre de la categoría</label>
+            <input
+              type="text"
+              id="newCatName"
+              placeholder="Ej: 🔧 Repuestos Moto"
+            />
+          </div>
+          <div class="input-group">
+            <label for="newCatType">Tipo de movimiento</label>
+            <select id="newCatType">
+              <option value="expense">🔻 Gasto (Sale dinero)</option>
+              <option value="income">🟢 Ingreso (Entra dinero)</option>
+            </select>
+          </div>
+          <button class="btn-save" onclick="addNewCategory()">
+            Guardar Categoría
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RECEIPT MODAL -->
+    <div
+      id="receiptModal"
+      class="modal"
+      onclick="this.style.display = 'none'"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Comprobante"
+    >
+      <img id="receiptFullImg" alt="Comprobante de transacción" />
+    </div>
+
+    <!-- AUDIO -->
+    <audio
+      id="clickSound"
+      src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3"
+      preload="auto"
+    ></audio>
+
+    <!-- SCRIPTS -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="app.js"></script>
+
+    <!-- PIN OVERLAY (placed after body for z-index safety) -->
+    <div
+      id="pinOverlay"
+      class="pin-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Acceso protegido"
+    >
+      <div class="pin-container">
+        <div class="pin-header">
+          <span class="lock-icon" aria-hidden="true">🔐</span>
+          <h2>Acceso Protegido</h2>
+          <p>Introduce tu PIN de 4 dígitos</p>
+        </div>
+        <div class="pin-dots" aria-hidden="true">
+          <div class="dot"></div>
+          <div class="dot"></div>
+          <div class="dot"></div>
+          <div class="dot"></div>
+        </div>
+        <div class="pin-keyboard" role="group" aria-label="Teclado numérico">
+          <button onclick="pressPin(1)" aria-label="1">1</button>
+          <button onclick="pressPin(2)" aria-label="2">2</button>
+          <button onclick="pressPin(3)" aria-label="3">3</button>
+          <button onclick="pressPin(4)" aria-label="4">4</button>
+          <button onclick="pressPin(5)" aria-label="5">5</button>
+          <button onclick="pressPin(6)" aria-label="6">6</button>
+          <button onclick="pressPin(7)" aria-label="7">7</button>
+          <button onclick="pressPin(8)" aria-label="8">8</button>
+          <button onclick="pressPin(9)" aria-label="9">9</button>
+          <button class="btn-clear" onclick="clearPin()" aria-label="Limpiar">
+            C
+          </button>
+          <button onclick="pressPin(0)" aria-label="0">0</button>
+          <button
+            class="btn-delete"
+            onclick="deleteLastPin()"
+            aria-label="Borrar último dígito"
+          >
+            ⌫
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker
+            .register("/sw.js")
+            .then(() => console.log("SW registrado"))
+            .catch((err) => console.error("SW error:", err));
+        });
+      }
+    </script>
+  </body>
+</html>
