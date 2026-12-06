@@ -23,6 +23,11 @@ const TransactionSchema = new mongoose.Schema({
         type: String, // Usamos String para que coincida con tu input de fecha actual
         required: true
     },
+    paymentMethod: {
+        type: String,
+        enum: ['efectivo', 'yape', 'plin', 'transferencia', 'tarjeta'],
+        default: 'efectivo'
+    },
     receipt: {
         type: String, // Aquí guardaremos el Base64 de la foto
         default: null
