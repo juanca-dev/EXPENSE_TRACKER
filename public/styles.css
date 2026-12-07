@@ -1365,3 +1365,105 @@ li.expense .amount { color: var(--coral-bright);   font-weight: 700; font-family
 
 .btn-scan:hover  { filter: brightness(1.15); transform: translateY(-1px); }
 .btn-scan:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+/* ===== USER BADGE & AUTH CARD ===== */
+.user-badge {
+  margin-right: auto;
+  padding: 6px 12px;
+  border-radius: 100px;
+  background: var(--blue-dim);
+  border: 1px solid var(--border-blue);
+  color: var(--blue-bright);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.auth-card {
+  width: 92%;
+  max-width: 400px;
+  padding: 28px 24px;
+  border-radius: var(--r-2xl);
+  background: var(--bg-glass);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-card), var(--shadow-glow-blue);
+  text-align: center;
+  animation: pinIn 0.45s cubic-bezier(0.34, 1.3, 0.64, 1) both;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 20px 0 18px;
+  padding: 4px;
+  border-radius: var(--r-md);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+}
+
+.auth-tab {
+  padding: 9px 10px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.auth-tab.active {
+  background: var(--blue);
+  color: #fff;
+  box-shadow: 0 2px 10px var(--blue-glow);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+  text-align: left;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.auth-field label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.auth-field input {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.92rem;
+}
+
+.auth-form .pin-error {
+  text-align: center;
+  margin-top: 2px;
+}
+
+.auth-form .btn-save {
+  width: 100%;
+  grid-column: auto;
+}

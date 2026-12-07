@@ -3,10 +3,12 @@ const mongoose = require("mongoose");
 const router = express.Router();
 const Transaction = require("../models/Transaction");
 
-// 1. OBTENER TODAS LAS TRANSACCIONES (GET)
+// 1. OBTENER TODAS LAS TRANSACCIONES DEL USUARIO (GET)
 router.get("/", async (req, res) => {
   try {
-    const transactions = await Transaction.find().sort({ createdAt: -1 });
+    const transactions = await Transaction.find({
+      userId: req.auth.userId,
+    }).sort({ createdAt: -1 });
     res.json(transactions);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -26,6 +28,7 @@ router.post("/", async (req, res) => {
       receipt,
     } = req.body;
     const transaction = new Transaction({
+      userId: req.auth.userId,
       description,
       amount,
       categoryName,
@@ -41,7 +44,7 @@ router.post("/", async (req, res) => {
   }
 });
 
-// 3. ACTUALIZAR UNA TRANSACCIÓN (PUT)
+// 3. ACTUALIZAR UNA TRANSACCIÓN DEL USUARIO (PUT)
 router.put("/:id", async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
     return res.status(400).json({ message: "ID de transacción inválido" });
@@ -69,8 +72,8 @@ router.put("/:id", async (req, res) => {
       updateData.receipt = receipt;
     }
 
-    const updated = await Transaction.findByIdAndUpdate(
-      req.params.id,
+    const updated = await Transaction.findOneAndUpdate(
+      { _id: req.params.id, userId: req.auth.userId },
       updateData,
       { new: true, runValidators: true },
     );
@@ -85,14 +88,17 @@ router.put("/:id", async (req, res) => {
   }
 });
 
-// 4. ELIMINAR UNA TRANSACCIÓN (DELETE)
+// 4. ELIMINAR UNA TRANSACCIÓN DEL USUARIO (DELETE)
 router.delete("/:id", async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
     return res.status(400).json({ message: "ID de transacción inválido" });
   }
 
   try {
-    const deleted = await Transaction.findByIdAndDelete(req.params.id);
+    const deleted = await Transaction.findOneAndDelete({
+      _id: req.params.id,
+      userId: req.auth.userId,
+    });
     if (!deleted) {
       return res.status(404).json({ message: "Transacción no encontrada" });
     }

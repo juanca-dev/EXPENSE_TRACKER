@@ -14,7 +14,7 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
-      - key: APP_PIN
+      - key: INVITE_CODE
         sync: false
       - key: AUTH_SECRET
         generateValue: true

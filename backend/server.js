@@ -125,9 +125,20 @@ Si no puedes leer el monto con certeza, pon monto: null.`,
 const MONGO_URI =
   process.env.MONGO_URI || "mongodb+srv://gastos_admin:GAstos_admin123%40@cluster0.97frkmf.mongodb.net/control_gastos_db?retryWrites=true&w=majority";
 
+const Category = require("./models/Category");
+
 mongoose
   .connect(MONGO_URI)
-  .then(() => console.log("🍃 Conectado a MongoDB"))
+  .then(async () => {
+    console.log("🍃 Conectado a MongoDB");
+    // Elimina índice legacy único en `id` para permitir categorías por usuario
+    try {
+      await Category.collection.dropIndex("id_1");
+      console.log("🔧 Índice legacy categories.id_1 eliminado");
+    } catch {
+      // No existe o ya fue eliminado
+    }
+  })
   .catch((err) => console.error("❌ Error de conexión:", err));
 
 // 6. RUTA RAÍZ → sirve public/index.html
@@ -136,9 +147,6 @@ app.get("/", (req, res) => {
 });
 
 // 7. INICIAR SERVIDOR
-if (!process.env.APP_PIN) {
-  console.warn("⚠️  APP_PIN no definido en .env — usando PIN por defecto '1234'");
-}
 if (!process.env.AUTH_SECRET) {
   console.warn(
     "⚠️  AUTH_SECRET no definido en .env — usando secreto temporal en memoria",

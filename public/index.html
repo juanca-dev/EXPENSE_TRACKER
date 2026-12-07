@@ -20,6 +20,7 @@
   <body>
     <!-- TOP BAR -->
     <div class="top-bar">
+      <span id="userBadge" class="user-badge" style="display: none"></span>
       <div class="language-switch">
         <select id="langSelect" aria-label="Idioma">
           <option value="en">🌐 EN</option>
@@ -33,8 +34,8 @@
         <option value="light" data-i18n="lightTheme">☀️ Claro</option>
         <option value="dark" selected data-i18n="darkTheme">🌙 Oscuro</option>
       </select>
-      <button class="btn-secondary" onclick="lockApp()" data-i18n="lockApp">
-        🔒 Bloquear
+      <button class="btn-secondary" onclick="logoutApp()" data-i18n="logoutApp">
+        🚪 Salir
       </button>
     </div>
 
@@ -374,49 +375,93 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="app.js"></script>
 
-    <!-- PIN OVERLAY (placed after body for z-index safety) -->
+    <!-- AUTH OVERLAY (Login / Registro multiusuario) -->
     <div
-      id="pinOverlay"
+      id="authOverlay"
       class="pin-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label="Acceso protegido"
+      aria-label="Acceso de usuario"
     >
-      <div class="pin-container">
+      <div class="auth-card">
         <div class="pin-header">
           <span class="lock-icon" aria-hidden="true">🔐</span>
-          <h2 data-i18n="pinTitle">Acceso Protegido</h2>
-          <p data-i18n="pinPrompt">Introduce tu PIN de 4 dígitos</p>
-          <div id="pinError" class="pin-error" aria-live="polite"></div>
+          <h2 data-i18n="authTitle">Control de Gastos</h2>
+          <p id="authSubtitle" data-i18n="authSubtitleLogin">
+            Inicia sesión para ver tus finanzas
+          </p>
         </div>
-        <div class="pin-dots" aria-hidden="true">
-          <div class="dot"></div>
-          <div class="dot"></div>
-          <div class="dot"></div>
-          <div class="dot"></div>
-        </div>
-        <div class="pin-keyboard" role="group" aria-label="Teclado numérico">
-          <button onclick="pressPin(1)" aria-label="1">1</button>
-          <button onclick="pressPin(2)" aria-label="2">2</button>
-          <button onclick="pressPin(3)" aria-label="3">3</button>
-          <button onclick="pressPin(4)" aria-label="4">4</button>
-          <button onclick="pressPin(5)" aria-label="5">5</button>
-          <button onclick="pressPin(6)" aria-label="6">6</button>
-          <button onclick="pressPin(7)" aria-label="7">7</button>
-          <button onclick="pressPin(8)" aria-label="8">8</button>
-          <button onclick="pressPin(9)" aria-label="9">9</button>
-          <button class="btn-clear" onclick="clearPin()" aria-label="Limpiar">
-            C
-          </button>
-          <button onclick="pressPin(0)" aria-label="0">0</button>
+
+        <div class="auth-tabs" role="tablist">
           <button
-            class="btn-delete"
-            onclick="deleteLastPin()"
-            aria-label="Borrar último dígito"
+            type="button"
+            id="tabLogin"
+            class="auth-tab active"
+            onclick="switchAuthMode('login')"
+            data-i18n="tabLogin"
           >
-            ⌫
+            Iniciar sesión
+          </button>
+          <button
+            type="button"
+            id="tabRegister"
+            class="auth-tab"
+            onclick="switchAuthMode('register')"
+            data-i18n="tabRegister"
+          >
+            Crear cuenta
           </button>
         </div>
+
+        <form id="authForm" class="auth-form" novalidate>
+          <div id="authNameGroup" class="auth-field" style="display: none">
+            <label for="authName" data-i18n="authNameLabel">Tu nombre</label>
+            <input
+              type="text"
+              id="authName"
+              placeholder="Ej: Juan Carlos"
+              autocomplete="name"
+            />
+          </div>
+
+          <div class="auth-field">
+            <label for="authEmail" data-i18n="authEmailLabel">Correo electrónico</label>
+            <input
+              type="email"
+              id="authEmail"
+              placeholder="tu@correo.com"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <div class="auth-field">
+            <label for="authPassword" data-i18n="authPasswordLabel">Contraseña</label>
+            <input
+              type="password"
+              id="authPassword"
+              placeholder="Mínimo 6 caracteres"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+
+          <div id="authInviteGroup" class="auth-field" style="display: none">
+            <label for="authInvite" data-i18n="authInviteLabel">Código de invitación</label>
+            <input
+              type="text"
+              id="authInvite"
+              placeholder="Código secreto"
+              autocomplete="off"
+            />
+          </div>
+
+          <div id="authError" class="pin-error" aria-live="polite"></div>
+
+          <button type="submit" id="authSubmitBtn" class="btn-save" data-i18n="authLoginBtn">
+            Ingresar
+          </button>
+        </form>
       </div>
     </div>
 

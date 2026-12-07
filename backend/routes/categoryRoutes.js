@@ -11,12 +11,15 @@ const DEFAULT_CATEGORIES = [
   { id: "other", name: "📦 Otros", type: "expense" },
 ];
 
-// GET /api/categories — devuelve categorías (si está vacía la colección, inserta las iniciales)
+// GET /api/categories — devuelve categorías del usuario (inserta iniciales si no tiene)
 router.get("/", async (req, res) => {
   try {
-    let categories = await Category.find().sort({ createdAt: 1 });
+    const userId = req.auth.userId;
+    let categories = await Category.find({ userId }).sort({ createdAt: 1 });
     if (categories.length === 0) {
-      categories = await Category.insertMany(DEFAULT_CATEGORIES);
+      categories = await Category.insertMany(
+        DEFAULT_CATEGORIES.map((c) => ({ ...c, userId })),
+      );
     }
     res.json(categories);
   } catch (err) {
@@ -24,7 +27,7 @@ router.get("/", async (req, res) => {
   }
 });
 
-// POST /api/categories — crea una nueva categoría
+// POST /api/categories — crea una nueva categoría para el usuario
 router.post("/", async (req, res) => {
   try {
     const name = String(req.body?.name || "").trim();
@@ -39,6 +42,7 @@ router.post("/", async (req, res) => {
     }
 
     const newCat = new Category({
+      userId: req.auth.userId,
       id: "cat_" + Date.now(),
       name,
       type,

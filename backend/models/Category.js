@@ -1,10 +1,15 @@
 const mongoose = require("mongoose");
 
 const CategorySchema = new mongoose.Schema({
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    required: true,
+    index: true,
+  },
   id: {
     type: String,
     required: true,
-    unique: true,
     trim: true,
   },
   name: {
@@ -22,5 +27,7 @@ const CategorySchema = new mongoose.Schema({
     default: Date.now,
   },
 });
+
+CategorySchema.index({ userId: 1, id: 1 }, { unique: true });
 
 module.exports = mongoose.model("Category", CategorySchema);

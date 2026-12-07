@@ -4,7 +4,9 @@
 const API_URL = "/api/transactions";
 const CATEGORIES_URL = "/api/categories";
 const AUTH_LOGIN_URL = "/api/auth/login";
+const AUTH_REGISTER_URL = "/api/auth/register";
 const AUTH_VERIFY_URL = "/api/auth/verify";
+const AUTH_CONFIG_URL = "/api/auth/config";
 
 const AUTH_TOKEN_KEY = "expense_auth_token";
 const LANG_KEY = "expense_lang";
@@ -35,6 +37,9 @@ const defaultCategories = [
 
 let transactions = [];
 let categories = [...defaultCategories];
+let currentUser = null;
+let authMode = "login";
+let requireInviteCode = false;
 let editingId = null;
 let expenseChart = null;
 let categoryChart = null;
@@ -56,7 +61,7 @@ async function apiFetch(url, options = {}) {
   }
   const response = await fetch(url, { ...options, headers });
   if (response.status === 401) {
-    window.lockApp(true);
+    window.logoutApp(true);
   }
   return response;
 }
@@ -191,7 +196,7 @@ function applyLanguage(lang) {
   }
 
   renderCategorySelect();
-  setupPinUI();
+  updateAuthModeUI();
   render();
   updateCharts();
 }
@@ -243,7 +248,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   const preview = document.getElementById("previewContainer");
   if (preview) preview.innerHTML = "";
 
-  // Verifica si ya hay una sesión válida guardada
+  // Carga configuración de registro y verifica si ya hay sesión válida
+  await loadAuthConfig();
   await checkExistingSession();
 });
 
@@ -865,20 +871,72 @@ window.exportCashClosePDF = () => {
   doc.save(`Cierre_Caja_Mis_Gastos_Personales_${suffix}.pdf`);
 };
 
-/* --- PIN Y SEGURIDAD (VALIDADO EN EL SERVIDOR) --- */
-let enteredPin = "";
-let isAuthenticating = false;
-
-function setupPinUI() {
-  const pinText = document.querySelector(".pin-header p");
-  if (!pinText) return;
-  pinText.textContent = t("pinPrompt", "Introduce tu PIN de 4 dígitos");
-}
-
-function setPinError(msg = "") {
-  const el = document.getElementById("pinError");
+/* --- AUTENTICACIÓN MULTIUSUARIO (LOGIN / REGISTRO) --- */
+function setAuthError(msg = "") {
+  const el = document.getElementById("authError");
   if (el) el.textContent = msg;
 }
+
+function updateUserBadge() {
+  const badge = document.getElementById("userBadge");
+  if (!badge) return;
+  if (currentUser?.name) {
+    badge.textContent = `👤 ${currentUser.name}`;
+    badge.style.display = "inline-flex";
+  } else {
+    badge.textContent = "";
+    badge.style.display = "none";
+  }
+}
+
+async function loadAuthConfig() {
+  try {
+    const res = await fetch(AUTH_CONFIG_URL);
+    if (res.ok) {
+      const cfg = await res.json();
+      requireInviteCode = Boolean(cfg.requireInviteCode);
+      updateAuthModeUI();
+    }
+  } catch {
+    // Mantiene valor por defecto
+  }
+}
+
+function updateAuthModeUI() {
+  const isRegister = authMode === "register";
+  const tabLogin = document.getElementById("tabLogin");
+  const tabRegister = document.getElementById("tabRegister");
+  const nameGroup = document.getElementById("authNameGroup");
+  const inviteGroup = document.getElementById("authInviteGroup");
+  const subtitle = document.getElementById("authSubtitle");
+  const submitBtn = document.getElementById("authSubmitBtn");
+  const passInput = document.getElementById("authPassword");
+
+  if (tabLogin) tabLogin.classList.toggle("active", !isRegister);
+  if (tabRegister) tabRegister.classList.toggle("active", isRegister);
+  if (nameGroup) nameGroup.style.display = isRegister ? "flex" : "none";
+  if (inviteGroup)
+    inviteGroup.style.display = isRegister && requireInviteCode ? "flex" : "none";
+  if (subtitle) {
+    subtitle.textContent = isRegister
+      ? t("authSubtitleRegister", "Crea tu cuenta personal")
+      : t("authSubtitleLogin", "Inicia sesión para ver tus finanzas");
+  }
+  if (submitBtn) {
+    submitBtn.textContent = isRegister
+      ? t("authRegisterBtn", "Crear cuenta")
+      : t("authLoginBtn", "Ingresar");
+  }
+  if (passInput) {
+    passInput.autocomplete = isRegister ? "new-password" : "current-password";
+  }
+}
+
+window.switchAuthMode = (mode) => {
+  authMode = mode === "register" ? "register" : "login";
+  setAuthError("");
+  updateAuthModeUI();
+};
 
 async function checkExistingSession() {
   const token = getAuthToken();
@@ -888,64 +946,81 @@ async function checkExistingSession() {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (res.ok) {
+      const data = await res.json();
+      currentUser = data.user || null;
+      updateUserBadge();
       unlockApp(true);
     } else {
       localStorage.removeItem(AUTH_TOKEN_KEY);
     }
   } catch {
-    // Si no hay conexión aún, mantiene la pantalla de PIN
+    // Sin conexión aún: permanece en la pantalla de login
   }
 }
 
-window.pressPin = (num) => {
-  if (isAuthenticating) return;
-  if (enteredPin.length < 4) {
-    setPinError("");
-    enteredPin += num;
-    updatePinDots();
-    if (enteredPin.length === 4) setTimeout(checkPin, 100);
-  }
-};
+document.getElementById("authForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const isRegister = authMode === "register";
+  const name = document.getElementById("authName")?.value.trim() || "";
+  const email = document.getElementById("authEmail")?.value.trim() || "";
+  const password = document.getElementById("authPassword")?.value || "";
+  const inviteCode = document.getElementById("authInvite")?.value.trim() || "";
+  const submitBtn = document.getElementById("authSubmitBtn");
 
-async function checkPin() {
-  isAuthenticating = true;
-  setPinError(t("verifyingPin", "Verificando..."));
+  if (isRegister && name.length < 2) {
+    setAuthError("Ingresa tu nombre (mínimo 2 caracteres).");
+    return;
+  }
+  if (!email || !password) {
+    setAuthError("Completa correo y contraseña.");
+    return;
+  }
+  if (isRegister && password.length < 6) {
+    setAuthError("La contraseña debe tener al menos 6 caracteres.");
+    return;
+  }
+
+  setAuthError("");
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = t("authLoading", "Verificando...");
+  }
+
   try {
-    const res = await fetch(AUTH_LOGIN_URL, {
+    const url = isRegister ? AUTH_REGISTER_URL : AUTH_LOGIN_URL;
+    const payload = isRegister
+      ? { name, email, password, inviteCode }
+      : { email, password };
+
+    const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pin: enteredPin }),
+      body: JSON.stringify(payload),
     });
-    const data = await res.json().catch(() => ({}));
 
+    const data = await res.json().catch(() => ({}));
     if (res.ok && data.token) {
       localStorage.setItem(AUTH_TOKEN_KEY, data.token);
-      setPinError("");
+      currentUser = data.user || null;
+      updateUserBadge();
+      document.getElementById("authForm")?.reset();
       unlockApp();
-    } else if (res.status === 404) {
-      enteredPin = "";
-      updatePinDots();
-      setPinError(
-        "Servidor desactualizado o puerto incorrecto. Reinicia 'npm start' y abre http://localhost:5000",
-      );
     } else {
-      if (navigator.vibrate) navigator.vibrate(200);
-      enteredPin = "";
-      updatePinDots();
-      setPinError(data.error || t("pinWrong", "PIN Incorrecto"));
+      setAuthError(data.error || "No se pudo iniciar sesión.");
     }
   } catch (err) {
     console.error("Error de autenticación:", err);
-    enteredPin = "";
-    updatePinDots();
-    setPinError(t("serverError", "Error de conexión con el servidor."));
+    setAuthError(t("serverError", "Error de conexión con el servidor."));
   } finally {
-    isAuthenticating = false;
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      updateAuthModeUI();
+    }
   }
-}
+});
 
 function unlockApp(instant = false) {
-  const overlay = document.getElementById("pinOverlay");
+  const overlay = document.getElementById("authOverlay");
   const loadAppData = async () => {
     await loadCategories();
     await loadTransactions();
@@ -965,35 +1040,25 @@ function unlockApp(instant = false) {
   }
 }
 
-window.lockApp = (fromExpired = false) => {
+window.logoutApp = (fromExpired = false) => {
   localStorage.removeItem(AUTH_TOKEN_KEY);
+  currentUser = null;
   transactions = [];
-  enteredPin = "";
-  updatePinDots();
-  setPinError(
-    fromExpired ? "Sesión expirada. Ingresa tu PIN nuevamente." : "",
+  categories = [...defaultCategories];
+  editingId = null;
+  toggleEditUI(false);
+  resetFormState();
+  updateUserBadge();
+  render();
+  updateCharts();
+  setAuthError(
+    fromExpired ? "Tu sesión expiró. Inicia sesión nuevamente." : "",
   );
-  const overlay = document.getElementById("pinOverlay");
+  const overlay = document.getElementById("authOverlay");
   if (overlay) {
     overlay.classList.remove("unlocking");
     overlay.style.display = "flex";
   }
-};
-
-function updatePinDots() {
-  const dots = document.querySelectorAll(".dot");
-  dots.forEach((dot, i) =>
-    dot.classList.toggle("active", i < enteredPin.length),
-  );
-}
-
-window.clearPin = () => {
-  enteredPin = "";
-  updatePinDots();
-};
-window.deleteLastPin = () => {
-  enteredPin = enteredPin.slice(0, -1);
-  updatePinDots();
 };
 
 /* --- UTILIDADES --- */

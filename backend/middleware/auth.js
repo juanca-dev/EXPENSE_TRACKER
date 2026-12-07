@@ -7,10 +7,6 @@ function getAuthSecret() {
   return process.env.AUTH_SECRET || FALLBACK_SECRET;
 }
 
-function getConfiguredPin() {
-  return String(process.env.APP_PIN || "1234").trim();
-}
-
 function base64UrlEncode(input) {
   return Buffer.from(input)
     .toString("base64")
@@ -23,6 +19,21 @@ function base64UrlDecode(str) {
   const pad = str.length % 4 === 0 ? "" : "=".repeat(4 - (str.length % 4));
   const base64 = str.replace(/-/g, "+").replace(/_/g, "/") + pad;
   return Buffer.from(base64, "base64").toString("utf8");
+}
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(String(password), salt, 64).toString("hex");
+  return `${salt}:${derived}`;
+}
+
+function verifyPassword(password, storedHash) {
+  if (!storedHash || !storedHash.includes(":")) return false;
+  const [salt, keyHex] = storedHash.split(":");
+  const derived = crypto.scryptSync(String(password), salt, 64);
+  const keyBuf = Buffer.from(keyHex, "hex");
+  if (derived.length !== keyBuf.length) return false;
+  return crypto.timingSafeEqual(derived, keyBuf);
 }
 
 function signToken(payloadObj = {}) {
@@ -67,17 +78,11 @@ function verifyToken(token) {
   try {
     const decoded = JSON.parse(base64UrlDecode(payload));
     if (!decoded.exp || Date.now() > decoded.exp) return null;
+    if (!decoded.userId) return null;
     return decoded;
   } catch {
     return null;
   }
-}
-
-function verifyPin(inputPin) {
-  const expected = Buffer.from(getConfiguredPin(), "utf8");
-  const provided = Buffer.from(String(inputPin || "").trim(), "utf8");
-  if (expected.length !== provided.length) return false;
-  return crypto.timingSafeEqual(expected, provided);
 }
 
 function requireAuth(req, res, next) {
@@ -87,15 +92,16 @@ function requireAuth(req, res, next) {
   if (!decoded) {
     return res
       .status(401)
-      .json({ error: "No autorizado. Inicia sesión con tu PIN." });
+      .json({ error: "No autorizado. Inicia sesión nuevamente." });
   }
   req.auth = decoded;
   next();
 }
 
 module.exports = {
+  hashPassword,
+  verifyPassword,
   signToken,
   verifyToken,
-  verifyPin,
   requireAuth,
 };
