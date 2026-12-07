@@ -296,6 +296,32 @@
       </div>
     </div>
 
+    <!-- TRANSACTION DETAIL MODAL -->
+    <div
+      id="detailModal"
+      class="modal"
+      onclick="if (event.target === this) closeDetailModal();"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="detailModalTitle"
+    >
+      <div class="modal-content animate-pop">
+        <div class="modal-header">
+          <h3 id="detailModalTitle" data-i18n="txDetailTitle">👁️ Detalle del Movimiento</h3>
+          <span
+            class="close-btn"
+            onclick="closeDetailModal()"
+            role="button"
+            aria-label="Cerrar"
+            >&times;</span
+          >
+        </div>
+        <div class="modal-body" id="detailModalBody">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </div>
+
     <!-- CASH CLOSE MODAL -->
     <div
       id="cashCloseModal"

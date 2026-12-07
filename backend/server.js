@@ -123,7 +123,7 @@ Si no puedes leer el monto con certeza, pon monto: null.`,
 
 // 5. CONEXIÓN A MONGODB
 const MONGO_URI =
-  process.env.MONGO_URI || "mongodb+srv://gastos_admin:GAstos_admin123@@cluster0.97frkmf.mongodb.net/control_gastos_db?retryWrites=true&w=majority";
+  process.env.MONGO_URI || "mongodb+srv://gastos_admin:GAstos_admin123%40@cluster0.97frkmf.mongodb.net/control_gastos_db?retryWrites=true&w=majority";
 
 mongoose
   .connect(MONGO_URI)

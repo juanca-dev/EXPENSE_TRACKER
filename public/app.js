@@ -429,18 +429,19 @@ function render() {
       const safeId = escapeHtml(tx._id);
       const pmLabel = escapeHtml(getPaymentLabel(tx.paymentMethod));
       li.innerHTML = `
-        <div class="info">
+        <div class="info clickable" onclick="viewTransactionDetail('${safeId}')" title="Ver detalle">
           <strong>${escapeHtml(tx.categoryName)}</strong>
           <span>${escapeHtml(tx.description)} <small>(${escapeHtml(tx.date)})</small></span>
           <div class="tx-meta">
             <span class="pm-badge">${pmLabel}</span>
-            ${tx.receipt ? `<button class="btn-view" onclick="viewReceipt('${safeId}')">🖼️ Ticket</button>` : ""}
+            ${tx.receipt ? `<button class="btn-view" onclick="event.stopPropagation(); viewReceipt('${safeId}')">🖼️ Ticket</button>` : ""}
           </div>
         </div>
         <span class="amount">${tx.type === "income" ? "+" : "-"}${formatter.format(tx.amount)}</span>
         <div class="actions">
-          <button onclick="startEdit('${safeId}')" aria-label="Editar">✏️</button>
-          <button onclick="deleteTx('${safeId}')" aria-label="Eliminar">🗑️</button>
+          <button onclick="viewTransactionDetail('${safeId}')" aria-label="Ver detalle" title="Ver detalle">👁️</button>
+          <button onclick="startEdit('${safeId}')" aria-label="Editar" title="Editar">✏️</button>
+          <button onclick="deleteTx('${safeId}')" aria-label="Eliminar" title="Eliminar">🗑️</button>
         </div>
       `;
       list.appendChild(li);
@@ -577,6 +578,83 @@ window.viewReceipt = (id) => {
   if (tx?.receipt) {
     document.getElementById("receiptFullImg").src = tx.receipt;
     document.getElementById("receiptModal").style.display = "flex";
+  }
+};
+
+window.viewTransactionDetail = (id) => {
+  const tx = transactions.find((item) => item._id === id);
+  const modal = document.getElementById("detailModal");
+  const body = document.getElementById("detailModalBody");
+  if (!tx || !modal || !body) return;
+
+  const isIncome = tx.type === "income";
+  const safeId = escapeHtml(tx._id);
+  const createdStr = tx.createdAt
+    ? new Date(tx.createdAt).toLocaleString(
+        currentLang === "en" ? "en-US" : "es-PE",
+      )
+    : tx.date;
+
+  body.innerHTML = `
+    <div class="detail-hero">
+      <span class="detail-type-pill ${isIncome ? "income" : "expense"}">
+        ${isIncome ? escapeHtml(t("income", "Ingreso")) : escapeHtml(t("expense", "Gasto"))}
+      </span>
+      <div class="detail-amount ${isIncome ? "positive" : "negative"}">
+        ${isIncome ? "+" : "-"}${formatter.format(tx.amount)}
+      </div>
+    </div>
+
+    <div class="detail-rows">
+      <div class="detail-row">
+        <span class="detail-label">Categoría</span>
+        <span class="detail-value">${escapeHtml(tx.categoryName)}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Descripción</span>
+        <span class="detail-value">${escapeHtml(tx.description)}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Fecha</span>
+        <span class="detail-value">${escapeHtml(tx.date)}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Método de pago</span>
+        <span class="detail-value">${escapeHtml(getPaymentLabel(tx.paymentMethod))}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Registrado</span>
+        <span class="detail-value">${escapeHtml(createdStr)}</span>
+      </div>
+    </div>
+
+    ${
+      tx.receipt
+        ? `<div class="detail-receipt-box">
+             <img src="${tx.receipt}" alt="Comprobante" onclick="viewReceipt('${safeId}')" title="Ampliar comprobante" />
+           </div>`
+        : ""
+    }
+
+    <div class="detail-actions">
+      <button class="btn-detail-edit" onclick="closeDetailModal(); startEdit('${safeId}')">
+        ✏️ Editar
+      </button>
+      <button class="btn-detail-delete" onclick="closeDetailModal(); deleteTx('${safeId}')">
+        🗑️ Eliminar
+      </button>
+    </div>
+  `;
+
+  modal.style.display = "flex";
+  setTimeout(() => modal.classList.add("active"), 10);
+};
+
+window.closeDetailModal = () => {
+  const modal = document.getElementById("detailModal");
+  if (modal) {
+    modal.classList.remove("active");
+    setTimeout(() => (modal.style.display = "none"), 300);
   }
 };
 
