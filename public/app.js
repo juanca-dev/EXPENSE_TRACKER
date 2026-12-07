@@ -245,6 +245,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("typeFilter")?.addEventListener("change", render);
   document.getElementById("paymentFilter")?.addEventListener("change", render);
   document.getElementById("searchInput")?.addEventListener("input", render);
+  document.getElementById("authForm")?.addEventListener("submit", handleAuthSubmit);
   const preview = document.getElementById("previewContainer");
   if (preview) preview.innerHTML = "";
 
@@ -958,7 +959,7 @@ async function checkExistingSession() {
   }
 }
 
-document.getElementById("authForm")?.addEventListener("submit", async (e) => {
+async function handleAuthSubmit(e) {
   e.preventDefault();
   const isRegister = authMode === "register";
   const name = document.getElementById("authName")?.value.trim() || "";
@@ -1017,7 +1018,7 @@ document.getElementById("authForm")?.addEventListener("submit", async (e) => {
       updateAuthModeUI();
     }
   }
-});
+}
 
 function unlockApp(instant = false) {
   const overlay = document.getElementById("authOverlay");
