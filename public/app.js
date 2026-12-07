@@ -812,7 +812,7 @@ window.exportCashClosePDF = () => {
   const doc = new jsPDF();
 
   doc.setFontSize(18);
-  doc.text("Cierre de Caja - Sullana Motos", 14, 20);
+  doc.text("Cierre de Caja - Mis Gastos Personales", 14, 20);
   doc.setFontSize(11);
   doc.text(`Periodo: ${data.periodLabel}`, 14, 28);
   doc.text(`Generado el: ${new Date().toLocaleString()}`, 14, 34);
@@ -862,7 +862,7 @@ window.exportCashClosePDF = () => {
   }
 
   const suffix = selectedMonth || "Completo";
-  doc.save(`Cierre_Caja_SullanaMotos_${suffix}.pdf`);
+  doc.save(`Cierre_Caja_Mis_Gastos_Personales_${suffix}.pdf`);
 };
 
 /* --- PIN Y SEGURIDAD (VALIDADO EN EL SERVIDOR) --- */
@@ -1154,8 +1154,8 @@ window.exportToExcel = () => {
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, "Transacciones");
 
-  const suffix = selectedMonth || new Date().toLocaleDateString();
-  XLSX.writeFile(workbook, `Reporte_Gastos_SullanaMotos_${suffix}.xlsx`);
+  const suffix = selectedMonth || getTodayISO();
+  XLSX.writeFile(workbook, `Mis_Gastos_Personales_${suffix}.xlsx`);
 };
 
 /* --- EXPORTAR A PDF --- */
@@ -1168,7 +1168,7 @@ window.exportToPDF = () => {
   const doc = new jsPDF();
 
   doc.setFontSize(18);
-  doc.text("Reporte de Control de Gastos - Sullana Motos", 14, 20);
+  doc.text("Mis Gastos Personales", 14, 20);
   doc.setFontSize(11);
   doc.text(`Periodo: ${getPeriodLabel()}`, 14, 28);
   doc.text(`Generado el: ${new Date().toLocaleString()}`, 14, 34);
@@ -1190,8 +1190,8 @@ window.exportToPDF = () => {
     headStyles: { fillColor: [37, 99, 235] },
   });
 
-  const suffix = selectedMonth || new Date().toLocaleDateString();
-  doc.save(`Reporte_Gastos_SullanaMotos_${suffix}.pdf`);
+  const suffix = selectedMonth || getTodayISO();
+  doc.save(`Mis_Gastos_Personales_${suffix}.pdf`);
 };
 
 /* --- MANEJO DE FOTOS + ESCANEO IA --- */

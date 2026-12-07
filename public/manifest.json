@@ -1,7 +1,7 @@
 {
   "name": "Control de Gastos Pro",
   "short_name": "Gastos",
-  "description": "Tracker de ingresos y gastos para Sullana Motos",
+  "description": "Control de ingresos y gastos personales",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#060d1a",
