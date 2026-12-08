@@ -1,4 +1,4 @@
-const CACHE_NAME = "gastos-v9";
+const CACHE_NAME = "gastos-v10";
 
 // Archivos que se guardan en cache al instalar
 const ASSETS = [

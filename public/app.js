@@ -154,6 +154,62 @@ function showStatus(message, type = "success") {
   }, 3500);
 }
 
+/* --- MODAL DE CONFIRMACIÓN PERSONALIZADO --- */
+function showConfirm({
+  title = "¿Confirmar acción?",
+  message = "",
+  confirmText = "Sí, eliminar",
+  cancelText = "Cancelar",
+  icon = "🗑️",
+} = {}) {
+  return new Promise((resolve) => {
+    const modal = document.getElementById("confirmModal");
+    const titleEl = document.getElementById("confirmTitle");
+    const msgEl = document.getElementById("confirmMessage");
+    const iconEl = document.getElementById("confirmIcon");
+    const okBtn = document.getElementById("confirmOkBtn");
+    const cancelBtn = document.getElementById("confirmCancelBtn");
+
+    if (!modal || !okBtn || !cancelBtn) {
+      resolve(window.confirm(message || title));
+      return;
+    }
+
+    if (titleEl) titleEl.textContent = title;
+    if (msgEl) msgEl.textContent = message;
+    if (iconEl) iconEl.textContent = icon;
+    okBtn.textContent = confirmText;
+    cancelBtn.textContent = cancelText;
+
+    const cleanup = (result) => {
+      modal.classList.remove("active");
+      setTimeout(() => (modal.style.display = "none"), 200);
+      okBtn.removeEventListener("click", onOk);
+      cancelBtn.removeEventListener("click", onCancel);
+      modal.removeEventListener("click", onBackdrop);
+      document.removeEventListener("keydown", onKey);
+      resolve(result);
+    };
+
+    const onOk = () => cleanup(true);
+    const onCancel = () => cleanup(false);
+    const onBackdrop = (e) => {
+      if (e.target === modal) cleanup(false);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") cleanup(false);
+    };
+
+    okBtn.addEventListener("click", onOk);
+    cancelBtn.addEventListener("click", onCancel);
+    modal.addEventListener("click", onBackdrop);
+    document.addEventListener("keydown", onKey);
+
+    modal.style.display = "flex";
+    setTimeout(() => modal.classList.add("active"), 10);
+  });
+}
+
 /* --- INTERNACIONALIZACIÓN (i18n) --- */
 async function loadTranslations() {
   try {
@@ -560,7 +616,10 @@ window.saveCategory = async () => {
   const typeInput = document.getElementById("newCatType");
   const rawName = nameInput.value.trim();
 
-  if (rawName.length < 2) return alert("Ponle un nombre válido");
+  if (rawName.length < 2) {
+    showStatus("Escribe un nombre válido (mínimo 2 caracteres).", "error");
+    return;
+  }
 
   const finalName = startsWithEmoji(rawName) ? rawName : `📁 ${rawName}`;
   const isEditing = Boolean(editingCategoryId);
@@ -605,7 +664,14 @@ window.addNewCategory = window.saveCategory;
 window.deleteCategory = async (mongoId) => {
   const cat = categories.find((c) => c._id === mongoId);
   if (!cat) return;
-  if (!confirm(`¿Eliminar la categoría "${cat.name}"?`)) return;
+  const confirmed = await showConfirm({
+    title: "Eliminar categoría",
+    message: `¿Seguro que deseas eliminar "${cat.name}"? Tus movimientos anteriores no se borrarán.`,
+    confirmText: "Sí, eliminar",
+    cancelText: "Cancelar",
+    icon: "🗑️",
+  });
+  if (!confirmed) return;
 
   try {
     const response = await apiFetch(`${CATEGORIES_URL}/${mongoId}`, {
@@ -628,7 +694,17 @@ window.deleteCategory = async (mongoId) => {
 
 /* --- CRUD --- */
 window.deleteTx = async (id) => {
-  if (confirm(t("confirmDelete", "¿Eliminar de la base de datos?"))) {
+  const tx = transactions.find((item) => item._id === id);
+  const confirmed = await showConfirm({
+    title: "Eliminar movimiento",
+    message: tx
+      ? `¿Seguro que deseas eliminar "${tx.description}" (${formatter.format(tx.amount)})?`
+      : t("confirmDelete", "¿Eliminar de la base de datos?"),
+    confirmText: "Sí, eliminar",
+    cancelText: "Cancelar",
+    icon: "🗑️",
+  });
+  if (confirmed) {
     try {
       const response = await apiFetch(`${API_URL}/${id}`, { method: "DELETE" });
       if (response.ok) {
@@ -921,7 +997,7 @@ window.closeCashCloseModal = () => {
 window.exportCashClosePDF = () => {
   const data = computeCashCloseData();
   if (data.count === 0)
-    return alert(t("noDataExport", "No hay datos para exportar"));
+    return showStatus(t("noDataExport", "No hay datos para exportar"), "error");
 
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF();
@@ -1313,7 +1389,7 @@ function lanzarConfeti() {
 window.exportToExcel = () => {
   const periodTx = getPeriodTransactions();
   if (periodTx.length === 0)
-    return alert(t("noDataExport", "No hay datos para exportar"));
+    return showStatus(t("noDataExport", "No hay datos para exportar"), "error");
 
   const data = periodTx.map((tx) => ({
     Fecha: tx.date,
@@ -1336,7 +1412,7 @@ window.exportToExcel = () => {
 window.exportToPDF = () => {
   const periodTx = getPeriodTransactions();
   if (periodTx.length === 0)
-    return alert(t("noDataExport", "No hay datos para exportar"));
+    return showStatus(t("noDataExport", "No hay datos para exportar"), "error");
 
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF();

@@ -373,6 +373,30 @@
       </div>
     </div>
 
+    <!-- CONFIRM MODAL (reemplaza confirm() nativo del navegador) -->
+    <div
+      id="confirmModal"
+      class="modal confirm-modal-overlay"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirmTitle"
+      aria-describedby="confirmMessage"
+    >
+      <div class="modal-content confirm-card animate-pop">
+        <div class="confirm-icon" id="confirmIcon" aria-hidden="true">🗑️</div>
+        <h3 id="confirmTitle">¿Confirmar acción?</h3>
+        <p id="confirmMessage"></p>
+        <div class="confirm-actions">
+          <button type="button" id="confirmCancelBtn" class="btn-confirm-cancel">
+            Cancelar
+          </button>
+          <button type="button" id="confirmOkBtn" class="btn-confirm-danger">
+            Sí, eliminar
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- RECEIPT MODAL -->
     <div
       id="receiptModal"
