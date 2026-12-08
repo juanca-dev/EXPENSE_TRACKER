@@ -41,6 +41,7 @@ let currentUser = null;
 let authMode = "login";
 let requireInviteCode = false;
 let editingId = null;
+let editingCategoryId = null;
 let expenseChart = null;
 let categoryChart = null;
 let currentImageData = null;
@@ -469,9 +470,45 @@ function render() {
   );
 }
 
-/* --- GESTIÓN DE CATEGORÍAS (MODALES) --- */
+/* --- GESTIÓN DE CATEGORÍAS (CREAR, EDITAR, ELIMINAR) --- */
+function startsWithEmoji(str) {
+  return /^[\p{Extended_Pictographic}]/u.test(str.trim());
+}
+
+function renderCategoryManageList() {
+  const ul = document.getElementById("categoryManageList");
+  if (!ul) return;
+  ul.innerHTML = "";
+
+  categories.forEach((cat) => {
+    const li = document.createElement("li");
+    li.className = cat.type === "income" ? "income" : "expense";
+    const safeMongoId = escapeHtml(cat._id || "");
+    const typeLabel =
+      cat.type === "income" ? t("income", "Ingreso") : t("expense", "Gasto");
+
+    li.innerHTML = `
+      <div class="cat-manage-info">
+        <span class="cat-manage-name">${escapeHtml(cat.name)}</span>
+        <span class="cat-type-tag ${cat.type === "income" ? "income" : "expense"}">${escapeHtml(typeLabel)}</span>
+      </div>
+      <div class="actions">
+        ${
+          safeMongoId
+            ? `<button type="button" onclick="startEditCategory('${safeMongoId}')" aria-label="Editar categoría" title="Editar">✏️</button>
+               <button type="button" onclick="deleteCategory('${safeMongoId}')" aria-label="Eliminar categoría" title="Eliminar">🗑️</button>`
+            : ""
+        }
+      </div>
+    `;
+    ul.appendChild(li);
+  });
+}
+
 window.openCategoryModal = () => {
   const modal = document.getElementById("categoryModal");
+  window.cancelCategoryEdit();
+  renderCategoryManageList();
   if (modal) {
     modal.style.display = "flex";
     setTimeout(() => modal.classList.add("active"), 10);
@@ -480,25 +517,64 @@ window.openCategoryModal = () => {
 
 window.closeCategoryModal = () => {
   const modal = document.getElementById("categoryModal");
+  window.cancelCategoryEdit();
   if (modal) {
     modal.classList.remove("active");
     setTimeout(() => (modal.style.display = "none"), 300);
   }
 };
 
-window.addNewCategory = async () => {
+window.startEditCategory = (mongoId) => {
+  const cat = categories.find((c) => c._id === mongoId);
+  if (!cat) return;
+  editingCategoryId = mongoId;
   const nameInput = document.getElementById("newCatName");
   const typeInput = document.getElementById("newCatType");
-  const name = nameInput.value.trim();
+  const saveBtn = document.getElementById("saveCatBtn");
+  const cancelBtn = document.getElementById("cancelCatEditBtn");
 
-  if (name.length < 2) return alert("Ponle un nombre válido");
+  if (nameInput) {
+    nameInput.value = cat.name;
+    nameInput.focus();
+  }
+  if (typeInput) typeInput.value = cat.type;
+  if (saveBtn) saveBtn.textContent = t("updateCategory", "Actualizar Categoría");
+  if (cancelBtn) cancelBtn.style.display = "inline-flex";
+};
+
+window.cancelCategoryEdit = () => {
+  editingCategoryId = null;
+  const nameInput = document.getElementById("newCatName");
+  const typeInput = document.getElementById("newCatType");
+  const saveBtn = document.getElementById("saveCatBtn");
+  const cancelBtn = document.getElementById("cancelCatEditBtn");
+
+  if (nameInput) nameInput.value = "";
+  if (typeInput) typeInput.value = "expense";
+  if (saveBtn) saveBtn.textContent = t("saveCategory", "Guardar Categoría");
+  if (cancelBtn) cancelBtn.style.display = "none";
+};
+
+window.saveCategory = async () => {
+  const nameInput = document.getElementById("newCatName");
+  const typeInput = document.getElementById("newCatType");
+  const rawName = nameInput.value.trim();
+
+  if (rawName.length < 2) return alert("Ponle un nombre válido");
+
+  const finalName = startsWithEmoji(rawName) ? rawName : `📁 ${rawName}`;
+  const isEditing = Boolean(editingCategoryId);
+  const url = isEditing
+    ? `${CATEGORIES_URL}/${editingCategoryId}`
+    : CATEGORIES_URL;
+  const method = isEditing ? "PUT" : "POST";
 
   try {
-    const response = await apiFetch(CATEGORIES_URL, {
-      method: "POST",
+    const response = await apiFetch(url, {
+      method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        name: "📁 " + name,
+        name: finalName,
         type: typeInput.value,
       }),
     });
@@ -507,13 +583,45 @@ window.addNewCategory = async () => {
       showStatus(errData.message || t("serverError"), "error");
       return;
     }
-    const created = await response.json();
-    categories.push(created);
-    renderCategorySelect();
-    window.closeCategoryModal();
-    nameInput.value = "";
+
+    await loadCategories();
+    if (isEditing) {
+      await loadTransactions();
+    }
+    window.cancelCategoryEdit();
+    renderCategoryManageList();
+    showStatus(
+      isEditing ? "Categoría actualizada" : "Categoría creada",
+      "success",
+    );
   } catch (err) {
-    console.error("Error creando categoría:", err);
+    console.error("Error guardando categoría:", err);
+    showStatus(t("serverError"), "error");
+  }
+};
+
+window.addNewCategory = window.saveCategory;
+
+window.deleteCategory = async (mongoId) => {
+  const cat = categories.find((c) => c._id === mongoId);
+  if (!cat) return;
+  if (!confirm(`¿Eliminar la categoría "${cat.name}"?`)) return;
+
+  try {
+    const response = await apiFetch(`${CATEGORIES_URL}/${mongoId}`, {
+      method: "DELETE",
+    });
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      showStatus(errData.message || t("serverError"), "error");
+      return;
+    }
+    if (editingCategoryId === mongoId) window.cancelCategoryEdit();
+    await loadCategories();
+    renderCategoryManageList();
+    showStatus("Categoría eliminada", "success");
+  } catch (err) {
+    console.error("Error eliminando categoría:", err);
     showStatus(t("serverError"), "error");
   }
 };

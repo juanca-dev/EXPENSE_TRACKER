@@ -259,13 +259,14 @@
     <div
       id="categoryModal"
       class="modal"
+      onclick="if (event.target === this) closeCategoryModal();"
       role="dialog"
       aria-modal="true"
       aria-labelledby="catModalTitle"
     >
-      <div class="modal-content animate-pop">
+      <div class="modal-content modal-lg animate-pop">
         <div class="modal-header">
-          <h3 id="catModalTitle" data-i18n="catModalTitle">✨ Nueva Categoría</h3>
+          <h3 id="catModalTitle" data-i18n="catModalTitle">🏷️ Gestionar Categorías</h3>
           <span
             class="close-btn"
             onclick="closeCategoryModal()"
@@ -276,11 +277,11 @@
         </div>
         <div class="modal-body">
           <div class="input-group">
-            <label for="newCatName" data-i18n="catNameLabel">Nombre de la categoría</label>
+            <label for="newCatName" data-i18n="catNameLabel">Nombre de la categoría (puedes incluir emoji)</label>
             <input
               type="text"
               id="newCatName"
-              placeholder="Ej: 🔧 Repuestos Moto"
+              placeholder="Ej: 🏠 Alquiler y Servicios"
             />
           </div>
           <div class="input-group">
@@ -290,9 +291,33 @@
               <option value="income" data-i18n="catIncomeOpt">🟢 Ingreso (Entra dinero)</option>
             </select>
           </div>
-          <button class="btn-save" onclick="addNewCategory()" data-i18n="saveCategory">
-            Guardar Categoría
-          </button>
+          <div class="cat-form-actions">
+            <button
+              id="saveCatBtn"
+              class="btn-save"
+              onclick="saveCategory()"
+              data-i18n="saveCategory"
+            >
+              Guardar Categoría
+            </button>
+            <button
+              type="button"
+              id="cancelCatEditBtn"
+              class="btn-cancel-edit"
+              onclick="cancelCategoryEdit()"
+              style="display: none"
+              data-i18n="cancelEdit"
+            >
+              ✕ Cancelar
+            </button>
+          </div>
+
+          <div class="cat-manage-section">
+            <div class="cash-close-section-title" data-i18n="yourCategories">
+              Tus categorías
+            </div>
+            <ul id="categoryManageList" class="cat-manage-list"></ul>
+          </div>
         </div>
       </div>
     </div>

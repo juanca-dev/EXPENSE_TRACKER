@@ -1467,3 +1467,71 @@ li.expense .amount { color: var(--coral-bright);   font-weight: 700; font-family
   width: 100%;
   grid-column: auto;
 }
+
+/* ===== CATEGORY MANAGER IN MODAL ===== */
+.cat-form-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.cat-form-actions .btn-save {
+  flex: 1;
+  margin-top: 0;
+}
+
+.cat-manage-section {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cat-manage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.cat-manage-list li {
+  padding: 9px 12px;
+  margin-bottom: 0;
+}
+
+.cat-manage-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cat-manage-name {
+  font-size: 0.88rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cat-type-tag {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 100px;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.cat-type-tag.income {
+  background: var(--emerald-dim);
+  color: var(--emerald-bright);
+}
+
+.cat-type-tag.expense {
+  background: var(--coral-dim);
+  color: var(--coral-bright);
+}
